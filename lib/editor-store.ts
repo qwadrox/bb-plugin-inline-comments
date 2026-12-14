@@ -1,10 +1,13 @@
 import type { PluginComposerApi } from "@get-bb/plugin-sdk/app";
+import type { CommentFile } from "../contract";
 
 export type EditorRequest =
   | {
       mode: "create";
       threadId: string;
-      messageId: string;
+      /** Set for a passage of a message, `file` for a passage of a file. */
+      messageId?: string;
+      file?: CommentFile;
       quote: string;
       range: Range | null;
       composer: PluginComposerApi;

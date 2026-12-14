@@ -22,6 +22,7 @@ Requires bb 0.46 or later. It needs no external service or account.
 - On a phone the card opens as a sheet above the keyboard, repeats the quoted passage, and Return adds a line: tap **Add** to save.
 - The passage appears as a pill in the composer and stays highlighted in the transcript. Add as many as you like.
 - Click a highlighted passage, or its pill in the composer, to edit or delete the comment.
+- Markdown files open in the side panel work the same way: select text in the rendered preview and choose **Add to chat**. The agent is told which file the passage came from. Source view keeps bb's own **Add to chat**, which already sends the path and line numbers. The plugin shows up as **Preview with comments** in the file tab's **Open with** menu; pick bb's preview under Settings → Files to turn this off.
 - Write your overall feedback in the composer as usual. When you send, every pill goes with the message, and the agent receives each quoted passage with its comment.
 
 Deleting a pill from the composer removes that comment from the message. This plugin's **Add to chat** replaces bb's built-in one, which only pastes the quote into the composer.

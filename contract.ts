@@ -5,10 +5,18 @@ export { MENTION_PROVIDER } from "./lib/mention-provider";
 
 const commentId = z.string().regex(/^[\w-]{1,100}$/);
 
+/** The file a passage was quoted from; absent for passages from the conversation. */
+export const commentFileSchema = z.object({
+  path: z.string().min(1).max(4096),
+  kind: z.enum(["workspace", "thread-storage", "host"]),
+});
+export type CommentFile = z.infer<typeof commentFileSchema>;
+
 export const commentSchema = z.object({
   id: commentId,
   threadId: z.string().min(1).max(200),
-  messageId: z.string().min(1).max(2000),
+  messageId: z.string().min(1).max(2000).optional(),
+  file: commentFileSchema.optional(),
   quote: z.string().trim().min(1).max(20000),
   body: z.string().max(10000),
   createdAt: z.string(),
@@ -26,6 +34,7 @@ export const rpcContract = defineRpcContract({
       id: true,
       threadId: true,
       messageId: true,
+      file: true,
       quote: true,
       body: true,
     }),
