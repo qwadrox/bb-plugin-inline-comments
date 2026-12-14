@@ -132,8 +132,9 @@ function CreateCard({ request }: { request: Extract<EditorRequest, { mode: "crea
           .call("comment_save", {
             id,
             threadId: request.threadId,
-            messageId: request.messageId,
-            file: request.file,
+            // RPC input must be JSON, so a field that doesn't apply is left out.
+            ...(request.messageId !== undefined && { messageId: request.messageId }),
+            ...(request.file !== undefined && { file: request.file }),
             quote: request.quote,
             body,
           })
