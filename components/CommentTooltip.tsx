@@ -54,7 +54,9 @@ export function CommentTooltip() {
   }, [rpc, hover]);
 
   useEffect(() => {
-    highlights.setPreview(editing ? null : (comment?.quote ?? null));
+    highlights.setPreview(
+      editing || !comment ? null : { quote: comment.quote, file: comment.file?.path },
+    );
     return () => highlights.setPreview(null);
   }, [comment, editing]);
 

@@ -54,7 +54,7 @@ export function CommentOverlay(_props: ExperimentalAppOverlayProps) {
     highlights.setComments(
       attachedIds.flatMap((id) => {
         const comment = comments.get(id);
-        return comment ? [{ id, quote: comment.quote }] : [];
+        return comment ? [{ id, quote: comment.quote, file: comment.file?.path }] : [];
       }),
     );
     // attachedIds is derived from idsKey.
@@ -77,7 +77,12 @@ export function CommentOverlay(_props: ExperimentalAppOverlayProps) {
 
   let card = null;
   if (request?.mode === "create") {
-    card = <CreateCard key={request.quote + request.messageId} request={request} />;
+    card = (
+      <CreateCard
+        key={`${request.quote}\u0000${request.messageId ?? request.file?.path}`}
+        request={request}
+      />
+    );
   } else if (request?.mode === "edit") {
     const comment = comments.get(request.commentId);
     const composer = threadComposer(composers, request.threadId);
@@ -127,7 +132,9 @@ function CreateCard({ request }: { request: Extract<EditorRequest, { mode: "crea
           .call("comment_save", {
             id,
             threadId: request.threadId,
-            messageId: request.messageId,
+            // RPC input must be JSON, so a field that doesn't apply is left out.
+            ...(request.messageId !== undefined && { messageId: request.messageId }),
+            ...(request.file !== undefined && { file: request.file }),
             quote: request.quote,
             body,
           })

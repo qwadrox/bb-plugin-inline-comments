@@ -1,3 +1,4 @@
+import { FILE_ATTRIBUTE } from "./file-targets";
 import { MENTION_PROVIDER } from "./mention-provider";
 
 // Paints attached comments onto assistant text with the CSS Custom Highlight
@@ -13,7 +14,17 @@ const BLOCK_TAGS = new Set(
 
 type Boundary = { node: Text; offset: number };
 type IndexedCharacter = { value: string; start: Boundary; end: Boundary };
-export type HighlightedComment = { id: string; quote: string };
+/** `file` is the path of the file the quote came from; absent for the conversation. */
+export type HighlightedComment = { id: string; quote: string; file?: string };
+
+/** Where a quote can appear: its file's rendered preview, or assistant replies. */
+function searchRoots(file: string | undefined) {
+  const selector =
+    file === undefined
+      ? ASSISTANT_MARKDOWN_SELECTOR
+      : `[${FILE_ATTRIBUTE}="${CSS.escape(file)}"] [data-markdown-preview]`;
+  return document.querySelectorAll(selector);
+}
 
 const normalized = (value: string) => value.replace(/\s+/gu, " ").trim();
 
@@ -72,12 +83,12 @@ function isRendered(root: Element) {
   return true;
 }
 
-/** The one visible assistant-text match of `quote`, or null when absent or ambiguous. */
-function findUniqueRange(quote: string): Range | null {
+/** The one visible match of `quote` in its source, or null when absent or ambiguous. */
+function findUniqueRange(quote: string, file?: string): Range | null {
   const needle = normalized(quote);
   if (!needle) return null;
   let match: Range | null = null;
-  for (const root of document.querySelectorAll(ASSISTANT_MARKDOWN_SELECTOR)) {
+  for (const root of searchRoots(file)) {
     if (!isRendered(root)) continue;
     const { characters, text } = normalizedIndex(root);
     for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
@@ -118,7 +129,7 @@ let activeId: string | null = null;
 let hoveredId: string | null = null;
 let queued = false;
 let painted: { name: string; range: Range }[] = [];
-let preview: string | null = null;
+let preview: { quote: string; file?: string } | null = null;
 let pillHoverHandler: ((id: string | null, pill: Element | null) => void) | null = null;
 let clickHandler: ((id: string, anchor: Element | null) => void) | null = null;
 
@@ -147,7 +158,9 @@ function rebuild() {
   for (const comment of comments) {
     const captured = exact.get(comment.id);
     const range =
-      captured && rangeMatches(captured, comment.quote) ? captured : findUniqueRange(comment.quote);
+      captured && rangeMatches(captured, comment.quote)
+        ? captured
+        : findUniqueRange(comment.quote, comment.file);
     if (range) {
       resolved.set(comment.id, range);
       exact.set(comment.id, range);
@@ -156,7 +169,7 @@ function rebuild() {
   const emphasized = activeId ?? hoveredId;
   const normal = [...resolved].filter(([id]) => id !== emphasized).map(([, r]) => r);
   const strong = emphasized ? resolved.get(emphasized) : undefined;
-  const previewRange = preview ? findUniqueRange(preview) : null;
+  const previewRange = preview ? findUniqueRange(preview.quote, preview.file) : null;
   const next: { name: string; range: Range }[] = [];
   const set = (name: string, ranges: Range[]) => {
     for (const range of ranges) next.push({ name, range });
@@ -336,8 +349,8 @@ export const highlights = {
   },
 
   /** Emphasizes a sent comment's passage while its pill is hovered. */
-  setPreview(quote: string | null) {
-    preview = quote;
+  setPreview(next: { quote: string; file?: string } | null) {
+    preview = next;
     queueRebuild();
   },
 

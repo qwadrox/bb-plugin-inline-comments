@@ -15,6 +15,18 @@ const MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
 const key = (id: string) => `comment:${id}`;
 
+function origin(comment: Comment): string {
+  const file = comment.file;
+  if (!file) return "from the conversation";
+  const where =
+    file.kind === "workspace"
+      ? " in the workspace"
+      : file.kind === "thread-storage"
+        ? " in the thread's storage"
+        : "";
+  return `from the file \`${file.path}\`${where} (quoted from its rendered preview)`;
+}
+
 export function formatContext(comment: Comment): string {
   const quote = comment.quote
     .replace(/\r\n?/g, "\n")
@@ -23,7 +35,7 @@ export function formatContext(comment: Comment): string {
     .join("\n");
   const body = comment.body.trim();
   return [
-    "The user attached this passage from the conversation to their message:",
+    `The user attached this passage ${origin(comment)} to their message:`,
     quote,
     body ? `Their comment on it: ${body}` : "(No separate comment: read it together with the message text.)",
   ].join("\n\n");
